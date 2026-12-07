@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StudyHub — Clean Study & Focus Dashboard</title>
+
+    <!-- Browser Tab Favicon (Site Logo) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%239333ea'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 16L10 27l22 11 18-9v13h4V27L32 16zm-14 16.5v8.5c0 4.5 6.3 8 14 8s14-3.5 14-8v-8.5l-14 7-14-7z' fill='%23ffffff'/%3E%3C/svg%3E" />
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+
+        /* 3D Flip Card Utility */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Glass Card Surface */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+        }
+        .dark .glass-card {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(51, 65, 85, 0.7);
+        }
+
+        /* Pulse Ring for Active Focus Shield */
+        @keyframes shieldPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
+            50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
+        }
+        .shield-active-pulse {
+            animation: shieldPulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white min-h-screen overflow-x-hidden">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Custom Modal Container -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+        <div class="glass-card rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-300 dark:border-slate-700">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="modal-icon-wrap" class="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </div>
+                <h3 id="modal-title" class="text-lg font-bold">Strict Focus Notice</h3>
+            </div>
+            <p id="modal-body" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4"></p>
+            <div id="modal-input-area" class="hidden mb-4">
+                <label id="modal-input-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"></label>
+                <input id="modal-input" type="text" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div class="flex justify-end gap-2.5">
+                <button id="modal-cancel-btn" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">Cancel</button>
+                <button id="modal-confirm-btn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-500/25 transition">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Top Header -->
+    <header class="lg:hidden sticky top-0 z-40 glass-card px-4 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-purple-600 flex items-center justify-center text-white font-extrabold shadow-md">
+                <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="font-extrabold text-base tracking-tight leading-none">StudyHub</h1>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">By MD Yusuf</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="mobile-focus-pill" class="hidden text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-500 border border-rose-500/30">
+                LOCKED
+            </span>
+            <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition" aria-label="Toggle Theme">
+                <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+            </button>
+            <button onclick="toggleMobileMenu()" class="p-2.5 rounded-xl bg-brand-600 text-white shadow-md active:scale-95 transition" aria-label="Open All Tools">
+                <i data-lucide="grid" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 glass-card border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="mobile-bottom-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-brand-500 font-bold bg-brand-500/10 text-[10px] gap-1 transition">
+            <i data-lucide="home" class="w-4 h-4"></i>
+            <span>Home</span>
+        </button>
+        <button data-tab="focus" onclick="switchTab('focus')" class="mobile-bottom-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-500 dark:text-slate-400 font-semibold text-[10px] gap-1 transition">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-rose-500"></i>
+            <span>Blocker</span>
+        </button>
+        <button data-tab="pomodoro" onclick="switchTab('pomodoro')" class="mobile-bottom-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-500 dark:text-slate-400 font-semibold text-[10px] gap-1 transition">
+            <i data-lucide="timer" class="w-4 h-4 text-emerald-500"></i>
+            <span>Timer</span>
+        </button>
+        <button data-tab="tasks" onclick="switchTab('tasks')" class="mobile-bottom-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-500 dark:text-slate-400 font-semibold text-[10px] gap-1 transition">
+            <i data-lucide="check-square" class="w-4 h-4 text-sky-500"></i>
+            <span>Tasks</span>
+        </button>
+        <button onclick="toggleMobileMenu()" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-500 dark:text-slate-400 font-semibold text-[10px] gap-1 transition">
+            <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+            <span>More</span>
+        </button>
+    </nav>
+
+    <!-- Main App Shell -->
+    <div class="flex min-h-screen">
+
+        <!-- Desktop Sidebar Navigation -->
+        <aside id="sidebar" class="hidden lg:flex flex-col w-72 shrink-0 glass-card border-r border-slate-200 dark:border-slate-800 p-5 fixed inset-y-0 left-0 z-30">
+            <!-- Brand Identity -->
+            <div class="flex items-center justify-between mb-7 px-1">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-brand-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-brand-500/30">
+                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-lg tracking-tight leading-tight">StudyHub</h1>
+                        <p class="text-xs font-semibold text-brand-500">By MD Yusuf</p>
+                    </div>
+                </div>
+                <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition" title="Toggle Dark/Light Mode">
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-slate-700"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 space-y-1.5 overflow-y-auto pr-1">
+                <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 text-white shadow-md shadow-brand-500/25 transition">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button data-tab="focus" onclick="switchTab('focus')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 transition">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="shield-alert" class="w-4 h-4 text-rose-500"></i>
+                        <span>Site Blocker</span>
+                    </span>
+                    <span id="sidebar-shield-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500">OFF</span>
+                </button>
+                <button data-tab="pomodoro" onclick="switchTab('pomodoro')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 transition">
+                    <i data-lucide="timer" class="w-4 h-4 text-emerald-500"></i>
+                    <span>Focus Timer</span>
+                </button>
+                <button data-tab="syllabus" onclick="switchTab('syllabus')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 transition">
+                    <i data-lucide="book-open-check" class="w-4 h-4 text-amber-500"></i>
+                    <span>Syllabus Tracker</span>
+                </button>
+                <button data-tab="tasks" onclick="switchTab('tasks')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 transition">
+                    <i data-lucide="check-square" class="w-4 h-4 text-sky-500"></i>
+                    <span>Daily Tasks</span>
+                </button>
+                <button data-tab="flashcards" onclick="switchTab('flashcards')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 transition">
+                    <i data-lucide="layers" class="w-4 h-4 text-purple-500"></i>
+                    <span>Flashcards</span>
+                </button>
+                <button data-tab="mistakes" onclick="switchTab('mistakes')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 transition">
+                    <i data-lucide="bookmark-check" class="w-4 h-4 text-teal-400"></i>
+                    <span>Doubt Vault</span>
+                </button>
+            </nav>
+
+            <!-- Bottom Streak Card -->
+            <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 dark:from-slate-800/90 dark:to-slate-900 text-white">
+                    <div class="flex items-center justify-between text-xs text-slate-300 mb-1">
+                        <span>Study Streak</span>
+                        <span id="sidebar-streak" class="font-mono font-bold text-amber-400">1 Day</span>
+                    </div>
+                    <div class="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                        <div id="sidebar-goal-bar" class="bg-gradient-to-r from-brand-400 to-emerald-400 h-full rounded-full transition-all duration-500" style="width: 25%"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1.5">Stay focused, stay consistent.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Slide-Over Menu ("More" Tools) -->
+        <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden bg-slate-950/70 backdrop-blur-sm">
+            <div class="w-72 max-w-[82vw] h-full glass-card p-5 flex flex-col justify-between ml-auto">
+                <div>
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <h2 class="font-extrabold text-base">All Study Tools</h2>
+                            <p class="text-xs text-slate-500">StudyHub</p>
+                        </div>
+                        <button onclick="toggleMobileMenu()" class="p-2 rounded-xl bg-slate-200 dark:bg-slate-800">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <nav class="space-y-2">
+                        <button onclick="switchTab('dashboard'); toggleMobileMenu();" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800/80">
+                            <i data-lucide="home" class="w-4 h-4 text-brand-500"></i> Dashboard Home
+                        </button>
+                        <button onclick="switchTab('focus'); toggleMobileMenu();" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800/80">
+                            <i data-lucide="shield-alert" class="w-4 h-4 text-rose-500"></i> Site Blocker
+                        </button>
+                        <button onclick="switchTab('pomodoro'); toggleMobileMenu();" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800/80">
+                            <i data-lucide="timer" class="w-4 h-4 text-emerald-500"></i> Focus Timer
+                        </button>
+                        <button onclick="switchTab('syllabus'); toggleMobileMenu();" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800/80">
+                            <i data-lucide="book-open-check" class="w-4 h-4 text-amber-500"></i> Syllabus Tracker
+                        </button>
+                        <button onclick="switchTab('tasks'); toggleMobileMenu();" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800/80">
+                            <i data-lucide="check-square" class="w-4 h-4 text-sky-500"></i> Daily Tasks
+                        </button>
+                        <button onclick="switchTab('flashcards'); toggleMobileMenu();" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800/80">
+                            <i data-lucide="layers" class="w-4 h-4 text-purple-500"></i> Flashcards
+                        </button>
+                        <button onclick="switchTab('mistakes'); toggleMobileMenu();" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800/80">
+                            <i data-lucide="bookmark-check" class="w-4 h-4 text-teal-400"></i> Doubt Vault
+                        </button>
+                    </nav>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Workspace Content -->
+        <main class="flex-1 lg:pl-72 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-5 pb-24 lg:py-8">
+
+            <!-- Top Active Focus Status Banner (Appears when Strict Focus Shield is ON) -->
+            <div id="global-focus-banner" class="hidden mb-5 p-4 rounded-2xl bg-gradient-to-r from-rose-600 to-orange-600 text-white shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-sm">Strict Focus Lock Active</span>
+                            <span class="text-[11px] font-mono bg-black/25 px-2 py-0.5 rounded-full" id="banner-time-remaining">00:00:00</span>
+                        </div>
+                        <p class="text-xs text-rose-100">Distracting sites are blocked until your timer ends.</p>
+                    </div>
+                </div>
+                <button onclick="switchTab('focus')" class="px-3.5 py-2 rounded-xl bg-white text-rose-600 font-bold text-xs hover:bg-rose-50 transition shrink-0">
+                    Open Blocker
+                </button>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- TAB 1: DASHBOARD OVERVIEW                                 -->
+            <!-- ========================================================= -->
+            <section id="tab-dashboard" class="tab-content space-y-6">
+                <!-- Clean Welcome Banner -->
+                <div class="glass-card rounded-3xl p-5 sm:p-8 relative overflow-hidden">
+                    <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-brand-500/10 blur-3xl pointer-events-none"></div>
+                    <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-5">
+                        <div class="space-y-1.5 max-w-xl">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-brand-500/15 text-brand-600 dark:text-brand-400">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                Focus & Study Workspace
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                                Simple, Distraction-Free <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-purple-500">Study Space</span>
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                                Block distracting websites, run deep focus timers, and organize your syllabus & tasks cleanly on phone or laptop.
+                            </p>
+                        </div>
+                        <div class="grid grid-cols-2 sm:flex gap-2.5 shrink-0">
+                            <button onclick="switchTab('focus')" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-rose-500/20 flex items-center justify-center gap-2 transition">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                                <span>Site Blocker</span>
+                            </button>
+                            <button onclick="switchTab('pomodoro')" class="px-4 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 hover:opacity-90 transition">
+                                <i data-lucide="play" class="w-4 h-4"></i>
+                                <span>Focus Timer</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Key Metric Cards (2x2 on Mobile, 4x1 on Laptop) -->
+                <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+                    <div onclick="switchTab('focus')" class="cursor-pointer glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 hover:border-rose-500/50 transition">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="shield" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <div>
+                            <div class="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">Focus Shield</div>
+                            <div id="dash-shield-status" class="text-sm sm:text-lg font-extrabold mt-0.5 text-slate-800 dark:text-white">Unlocked</div>
+                        </div>
+                    </div>
+
+                    <div onclick="switchTab('pomodoro')" class="cursor-pointer glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 hover:border-emerald-500/50 transition">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="clock" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <div>
+                            <div class="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">Study Today</div>
+                            <div id="dash-focus-mins" class="text-sm sm:text-lg font-extrabold mt-0.5 font-mono">0 mins</div>
+                        </div>
+                    </div>
+
+                    <div onclick="switchTab('syllabus')" class="cursor-pointer glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 hover:border-amber-500/50 transition">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="award" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <div>
+                            <div class="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">Syllabus</div>
+                            <div id="dash-syllabus-pct" class="text-sm sm:text-lg font-extrabold mt-0.5 font-mono">0%</div>
+                        </div>
+                    </div>
+
+                    <div onclick="switchTab('tasks')" class="cursor-pointer glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 hover:border-sky-500/50 transition">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-sky-500/15 text-sky-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="list-checks" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                        </div>
+                        <div>
+                            <div class="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">Tasks Done</div>
+                            <div id="dash-tasks-count" class="text-sm sm:text-lg font-extrabold mt-0.5 font-mono">0 / 0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Study Tools Strip -->
+                <div class="glass-card rounded-3xl p-5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Quick Study Tools</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <button onclick="switchTab('syllabus')" class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/30 flex items-center gap-2.5 text-left transition">
+                            <i data-lucide="book-open-check" class="w-5 h-5 text-amber-500 shrink-0"></i>
+                            <span class="text-xs sm:text-sm font-bold">Syllabus</span>
+                        </button>
+                        <button onclick="switchTab('flashcards')" class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 hover:bg-purple-500/10 border border-transparent hover:border-purple-500/30 flex items-center gap-2.5 text-left transition">
+                            <i data-lucide="layers" class="w-5 h-5 text-purple-500 shrink-0"></i>
+                            <span class="text-xs sm:text-sm font-bold">Flashcards</span>
+                        </button>
+                        <button onclick="switchTab('mistakes')" class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 hover:bg-teal-500/10 border border-transparent hover:border-teal-500/30 flex items-center gap-2.5 text-left transition">
+                            <i data-lucide="bookmark-check" class="w-5 h-5 text-teal-400 shrink-0"></i>
+                            <span class="text-xs sm:text-sm font-bold">Doubt Vault</span>
+                        </button>
+                        <button onclick="switchTab('tasks')" class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 hover:bg-sky-500/10 border border-transparent hover:border-sky-500/30 flex items-center gap-2.5 text-left transition">
+                            <i data-lucide="check-square" class="w-5 h-5 text-sky-500 shrink-0"></i>
+                            <span class="text-xs sm:text-sm font-bold">Daily Tasks</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Two-Column Summary: Today's Tasks & Blocked Sites -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <!-- Today's Priority Tasks -->
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold text-base flex items-center gap-2">
+                                    <i data-lucide="check-circle-2" class="w-5 h-5 text-sky-500"></i>
+                                    <span>Today's Tasks</span>
+                                </h3>
+                                <button onclick="switchTab('tasks')" class="text-xs font-semibold text-brand-500 hover:underline">View All &rarr;</button>
+                            </div>
+                            <div id="dash-task-preview" class="space-y-2.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- Active Blocklist Preview -->
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold text-base flex items-center gap-2">
+                                    <i data-lucide="ban" class="w-5 h-5 text-rose-500"></i>
+                                    <span>Blocked Websites</span>
+                                </h3>
+                                <button onclick="switchTab('focus')" class="text-xs font-semibold text-rose-500 hover:underline">Manage &rarr;</button>
+                            </div>
+                            <div id="dash-blocklist-preview" class="flex flex-wrap gap-2"></div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+                            <span>Strict Lock prevents removing sites while active.</span>
+                            <span id="dash-blocked-total" class="font-mono font-bold text-slate-700 dark:text-slate-300">0 sites</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 2: STRICT FOCUS & SITE BLOCKER GUARD                  -->
+            <!-- ========================================================= -->
+            <section id="tab-focus" class="tab-content hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2.5">
+                            <i data-lucide="shield-alert" class="w-6 h-6 text-rose-500"></i>
+                            <span>Strict Focus & Site Blocker</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                            Lock distracting websites for a fixed time so you stay focused on studying.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Main Strict Focus Lock Controller -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- Left: Lock Timer & Shield Trigger -->
+                    <div class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between border-2 border-slate-200 dark:border-slate-800" id="shield-control-card">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-500">
+                                    Focus Lock Mode
+                                </span>
+                                <span id="shield-lock-badge" class="text-xs font-mono font-bold text-slate-400">UNLOCKED</span>
+                            </div>
+
+                            <!-- Countdown Display -->
+                            <div class="my-5 text-center p-5 rounded-2xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800">
+                                <div class="text-xs uppercase tracking-widest text-slate-500 mb-1">Remaining Lock Time</div>
+                                <div id="shield-countdown" class="text-3xl sm:text-4xl font-mono font-extrabold tracking-tight text-slate-900 dark:text-white">
+                                    00:00:00
+                                </div>
+                                <div id="shield-unlock-eta" class="text-xs text-slate-500 mt-1.5">Select duration below to start</div>
+                            </div>
+
+                            <!-- Duration Selector (Hidden when locked) -->
+                            <div id="shield-setup-controls" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Choose Focus Duration</label>
+                                    <div class="grid grid-cols-4 gap-2">
+                                        <button onclick="selectShieldPreset(30)" class="preset-btn py-2.5 rounded-xl text-xs font-bold bg-slate-200/70 dark:bg-slate-800 hover:bg-brand-600 hover:text-white transition">30m</button>
+                                        <button onclick="selectShieldPreset(60)" class="preset-btn py-2.5 rounded-xl text-xs font-bold bg-brand-600 text-white transition">1 Hr</button>
+                                        <button onclick="selectShieldPreset(120)" class="preset-btn py-2.5 rounded-xl text-xs font-bold bg-slate-200/70 dark:bg-slate-800 hover:bg-brand-600 hover:text-white transition">2 Hrs</button>
+                                        <button onclick="selectShieldPreset(180)" class="preset-btn py-2.5 rounded-xl text-xs font-bold bg-slate-200/70 dark:bg-slate-800 hover:bg-brand-600 hover:text-white transition">3 Hrs</button>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-900/60">
+                                    <div>
+                                        <div class="text-xs font-bold">Strict Unbreakable Lock</div>
+                                        <div class="text-[11px] text-slate-500">Cannot cancel until timer reaches 00:00</div>
+                                    </div>
+                                    <input id="strict-unbreakable-checkbox" type="checkbox" checked class="w-5 h-5 accent-rose-600 rounded cursor-pointer">
+                                </div>
+
+                                <button onclick="activateStrictShield()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-bold text-sm shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 transition">
+                                    <i data-lucide="lock" class="w-4 h-4"></i>
+                                    <span>Start Strict Focus Lock</span>
+                                </button>
+                            </div>
+
+                            <!-- Locked State Controls -->
+                            <div id="shield-locked-controls" class="hidden space-y-3">
+                                <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-300 leading-relaxed">
+                                    <strong>Lock Active:</strong> Sites cannot be unblocked right now. Keep studying!
+                                </div>
+                                <button onclick="extendShieldTime(15)" class="w-full py-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-bold hover:opacity-90 transition flex items-center justify-center gap-1.5">
+                                    <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+                                    <span>Add +15 Mins More Focus</span>
+                                </button>
+                                <button onclick="attemptEmergencyUnlock()" class="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-500 hover:text-rose-500 text-xs font-semibold transition">
+                                    Emergency Unlock
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Distraction Blocklist Manager -->
+                    <div class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
+                                    <i data-lucide="globe-lock" class="w-5 h-5 text-rose-500"></i>
+                                    <span>Blocked Websites List</span>
+                                </h3>
+                                <span id="blocklist-lock-indicator" class="text-xs font-semibold text-emerald-500 flex items-center gap-1">
+                                    <i data-lucide="unlock" class="w-3.5 h-3.5"></i> Editable
+                                </span>
+                            </div>
+
+                            <!-- Add Domain Input -->
+                            <form onsubmit="addBlockedDomain(event)" class="flex gap-2 mb-4">
+                                <input id="domain-input" type="text" placeholder="e.g., youtube.com, instagram.com" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+                                <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition shrink-0">
+                                    + Block
+                                </button>
+                            </form>
+
+                            <!-- Quick Category Packs -->
+                            <div class="flex flex-wrap items-center gap-2 mb-4">
+                                <span class="text-xs font-semibold text-slate-500">Quick Add:</span>
+                                <button onclick="addPresetPack('social')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 font-semibold transition">+ Social Media</button>
+                                <button onclick="addPresetPack('video')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 font-semibold transition">+ Video & OTT</button>
+                                <button onclick="addPresetPack('gaming')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 font-semibold transition">+ Gaming</button>
+                            </div>
+
+                            <!-- Blocked Domains Grid -->
+                            <div id="blocked-domains-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1"></div>
+                        </div>
+
+                        <!-- Test Distraction Shield Simulator -->
+                        <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Test URL Blocker</label>
+                            <div class="flex gap-2">
+                                <input id="test-url-input" type="text" placeholder="Type youtube.com to test..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                                <button onclick="testUrlAgainstShield()" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold hover:opacity-90 transition">Test</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Collapsible Advanced Section -->
+                <details class="glass-card rounded-3xl p-5 group">
+                    <summary class="cursor-pointer list-none flex items-center justify-between font-bold text-sm">
+                        <span class="flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-4 h-4 text-brand-500"></i>
+                            <span>Advanced: PC Hosts File Rules & Activity Log</span>
+                        </span>
+                        <span class="text-xs text-brand-500 font-semibold group-open:hidden">Show &darr;</span>
+                        <span class="text-xs text-slate-400 font-semibold hidden group-open:inline">Hide &uarr;</span>
+                    </summary>
+
+                    <div class="mt-5 pt-5 border-t border-slate-200 dark:border-slate-800 space-y-5">
+                        <div class="space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="font-bold text-sm">System-Level Hosts File Rules (Windows/Mac)</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Copy these rules to block distracting sites across all PC browsers.</p>
+                                </div>
+                                <button onclick="copyHostsFileRules()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold flex items-center gap-1.5 self-start transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Copy Rules</span>
+                                </button>
+                            </div>
+                            <pre id="hosts-output-box" class="p-3.5 rounded-2xl bg-slate-900 text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed border border-slate-800"></pre>
+                        </div>
+
+                        <div class="space-y-2">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-slate-400">Recent Focus Activity Log</h4>
+                            <div id="focus-audit-log" class="space-y-1.5 max-h-36 overflow-y-auto text-xs font-mono"></div>
+                        </div>
+                    </div>
+                </details>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 3: POMODORO & AMBIENT FOCUS SOUNDSCAPE                -->
+            <!-- ========================================================= -->
+            <section id="tab-pomodoro" class="tab-content hidden space-y-6">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2.5">
+                        <i data-lucide="timer" class="w-6 h-6 text-emerald-500"></i>
+                        <span>Focus Timer & Study Sounds</span>
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                        Use timed study sessions with optional calming background sounds.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- Pomodoro Timer Card -->
+                    <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center">
+                        <!-- Mode Switcher -->
+                        <div class="flex gap-1.5 p-1.5 rounded-2xl bg-slate-200/70 dark:bg-slate-900 mb-6">
+                            <button onclick="setPomodoroMode('focus', 25)" id="pomo-mode-focus" class="pomo-mode-btn px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white transition">Study (25m)</button>
+                            <button onclick="setPomodoroMode('deep', 50)" id="pomo-mode-deep" class="pomo-mode-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 transition">Deep (50m)</button>
+                            <button onclick="setPomodoroMode('break', 5)" id="pomo-mode-break" class="pomo-mode-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 transition">Break (5m)</button>
+                        </div>
+
+                        <!-- Circular SVG Timer Ring -->
+                        <div class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center mb-6">
+                            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="52" stroke="currentColor" stroke-width="8" fill="transparent" class="text-slate-200 dark:text-slate-800" />
+                                <circle id="pomo-progress-ring" cx="60" cy="60" r="52" stroke="currentColor" stroke-width="8" fill="transparent"
+                                    stroke-dasharray="326.72" stroke-dashoffset="0" stroke-linecap="round"
+                                    class="text-emerald-500 transition-all duration-500" />
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span id="pomo-status-label" class="text-xs font-bold uppercase tracking-widest text-emerald-500 mb-1">Focus Session</span>
+                                <span id="pomo-time-display" class="text-4xl sm:text-5xl font-mono font-extrabold tracking-tight">25:00</span>
+                                <span id="pomo-sessions-done" class="text-xs text-slate-500 mt-2">Completed today: 0</span>
+                            </div>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="flex items-center gap-3">
+                            <button id="pomo-start-btn" onclick="togglePomodoro()" class="px-7 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 flex items-center gap-2 transition">
+                                <i data-lucide="play" class="w-4 h-4"></i>
+                                <span>Start Timer</span>
+                            </button>
+                            <button onclick="resetPomodoro()" class="p-3.5 rounded-2xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Reset Timer">
+                                <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Focus Soundscape Generator -->
+                    <div class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+                        <div>
+                            <h3 class="font-bold text-base sm:text-lg flex items-center gap-2 mb-1">
+                                <i data-lucide="headphones" class="w-5 h-5 text-brand-500"></i>
+                                <span>Background Focus Audio</span>
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                                Play calming noise to block room distractions while studying.
+                            </p>
+
+                            <div class="space-y-2.5">
+                                <button onclick="toggleSoundscape('brown')" id="sound-btn-brown" class="sound-btn w-full p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 flex items-center justify-between hover:border-brand-500 transition">
+                                    <div class="flex items-center gap-3 text-left">
+                                        <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+                                            <i data-lucide="waves" class="w-4 h-4"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm font-bold">Deep Brown Noise</div>
+                                            <div class="text-xs text-slate-500">Warm waterfall rumble</div>
+                                        </div>
+                                    </div>
+                                    <span class="sound-status text-xs font-mono font-bold text-slate-400">OFF</span>
+                                </button>
+
+                                <button onclick="toggleSoundscape('pink')" id="sound-btn-pink" class="sound-btn w-full p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 flex items-center justify-between hover:border-brand-500 transition">
+                                    <div class="flex items-center gap-3 text-left">
+                                        <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center">
+                                            <i data-lucide="cloud-rain" class="w-4 h-4"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm font-bold">Soft Rain Ambience</div>
+                                            <div class="text-xs text-slate-500">Balanced soothing rain</div>
+                                        </div>
+                                    </div>
+                                    <span class="sound-status text-xs font-mono font-bold text-slate-400">OFF</span>
+                                </button>
+
+                                <button onclick="toggleSoundscape('binaural')" id="sound-btn-binaural" class="sound-btn w-full p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 flex items-center justify-between hover:border-brand-500 transition">
+                                    <div class="flex items-center gap-3 text-left">
+                                        <div class="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-500 flex items-center justify-center">
+                                            <i data-lucide="radio" class="w-4 h-4"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-sm font-bold">40Hz Focus Hum</div>
+                                            <div class="text-xs text-slate-500">Steady concentration tone</div>
+                                        </div>
+                                    </div>
+                                    <span class="sound-status text-xs font-mono font-bold text-slate-400">OFF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Master Volume -->
+                        <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+                            <div class="flex items-center justify-between text-xs font-semibold mb-2">
+                                <span>Audio Volume</span>
+                                <span id="sound-vol-label" class="font-mono text-brand-500">40%</span>
+                            </div>
+                            <input type="range" id="sound-volume-slider" min="0" max="100" value="40" oninput="updateSoundVolume(this.value)" class="w-full accent-brand-600 cursor-pointer" />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 4: SYLLABUS & REVISION TRACKER                        -->
+            <!-- ========================================================= -->
+            <section id="tab-syllabus" class="tab-content hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2.5">
+                            <i data-lucide="book-open-check" class="w-6 h-6 text-amber-500"></i>
+                            <span>Syllabus & Revision Tracker</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                            Track your chapters across Study, Revision 1, and Final Mock stages.
+                        </p>
+                    </div>
+                    <button onclick="openAddSubjectModal()" class="px-4 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-brand-500/20 flex items-center justify-center gap-2 self-start transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Add Subject</span>
+                    </button>
+                </div>
+
+                <!-- Overall Progress Bar -->
+                <div class="glass-card rounded-3xl p-5">
+                    <div class="flex items-center justify-between text-sm font-bold mb-2">
+                        <span>Overall Syllabus Completion</span>
+                        <span id="syllabus-overall-text" class="font-mono text-amber-500">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div id="syllabus-overall-bar" class="h-full bg-gradient-to-r from-amber-500 via-brand-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Subjects Grid -->
+                <div id="syllabus-subjects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 5: DAILY STUDY PLANNER & PRIORITY TASKS               -->
+            <!-- ========================================================= -->
+            <section id="tab-tasks" class="tab-content hidden space-y-6">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2.5">
+                        <i data-lucide="check-square" class="w-6 h-6 text-sky-500"></i>
+                        <span>Daily Study Tasks</span>
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                        Write down your daily study targets and check them off as you finish.
+                    </p>
+                </div>
+
+                <!-- Add Task Bar -->
+                <div class="glass-card rounded-3xl p-4 sm:p-5">
+                    <form onsubmit="addTask(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <input id="task-title-input" type="text" placeholder="e.g., Solve 30 Physics numericals..." class="sm:col-span-6 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                        <select id="task-subject-select" class="sm:col-span-3 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none">
+                            <option value="General">General</option>
+                            <option value="Physics">Physics</option>
+                            <option value="Chemistry">Chemistry</option>
+                            <option value="Mathematics">Mathematics</option>
+                            <option value="Coding / CS">Coding / CS</option>
+                        </select>
+                        <select id="task-priority-select" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none">
+                            <option value="High">High</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                        <button type="submit" class="sm:col-span-1 py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm flex items-center justify-center transition">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Task List Container -->
+                <div id="tasks-list-container" class="space-y-2.5"></div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 6: INTERACTIVE FORMULA & CONCEPT FLASHCARDS           -->
+            <!-- ========================================================= -->
+            <section id="tab-flashcards" class="tab-content hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2.5">
+                            <i data-lucide="layers" class="w-6 h-6 text-purple-500"></i>
+                            <span>Active Recall Flashcards</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                            Tap any card to flip between the question and its formula or answer.
+                        </p>
+                    </div>
+                    <button onclick="openAddFlashcardModal()" class="px-4 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-purple-500/20 flex items-center justify-center gap-2 self-start transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>New Card</span>
+                    </button>
+                </div>
+
+                <!-- Interactive 3D Card Stage -->
+                <div class="max-w-xl mx-auto space-y-5">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+                        <span id="flashcard-counter">Card 1 of 4</span>
+                        <span id="flashcard-tag" class="px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-400">Physics</span>
+                    </div>
+
+                    <div onclick="flipFlashcard()" class="perspective-1000 cursor-pointer h-64 sm:h-72 w-full select-none">
+                        <div id="flashcard-inner" class="relative w-full h-full transition-transform duration-500 transform-style-3d">
+                            <!-- Front -->
+                            <div class="absolute inset-0 backface-hidden glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center border-2 border-purple-500/30 shadow-xl">
+                                <span class="text-[11px] uppercase tracking-widest text-purple-400 font-bold mb-2">Question / Concept</span>
+                                <p id="flashcard-front-text" class="text-lg sm:text-2xl font-extrabold leading-snug"></p>
+                                <span class="text-xs text-slate-400 mt-5 flex items-center gap-1">
+                                    <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Tap to flip
+                                </span>
+                            </div>
+                            <!-- Back -->
+                            <div class="absolute inset-0 backface-hidden rotate-y-180 glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center bg-gradient-to-br from-purple-950/90 to-slate-900 text-white border-2 border-emerald-500/40 shadow-xl">
+                                <span class="text-[11px] uppercase tracking-widest text-emerald-400 font-bold mb-2">Answer / Formula</span>
+                                <p id="flashcard-back-text" class="text-base sm:text-xl font-mono font-bold text-emerald-300 leading-relaxed"></p>
+                                <span class="text-xs text-slate-400 mt-5">Tap to flip back</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Controls -->
+                    <div class="flex items-center justify-between gap-3">
+                        <button onclick="prevFlashcard()" class="flex-1 py-3 rounded-2xl glass-card font-bold text-sm hover:border-purple-500 transition flex items-center justify-center gap-2">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i> Previous
+                        </button>
+                        <button onclick="deleteCurrentFlashcard()" class="p-3 rounded-2xl glass-card text-rose-500 hover:bg-rose-500/10 transition" title="Delete Card">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                        <button onclick="nextFlashcard()" class="flex-1 py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm shadow-lg shadow-purple-500/20 transition flex items-center justify-center gap-2">
+                            Next <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 7: MISTAKE & DOUBT NOTEBOOK VAULT                     -->
+            <!-- ========================================================= -->
+            <section id="tab-mistakes" class="tab-content hidden space-y-6">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2.5">
+                        <i data-lucide="bookmark-check" class="w-6 h-6 text-teal-400"></i>
+                        <span>Doubt & Mistake Vault</span>
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                        Save tricky test questions and key corrections so you never repeat the same mistake.
+                    </p>
+                </div>
+
+                <!-- Log New Doubt / Mistake Form -->
+                <div class="glass-card rounded-3xl p-5 sm:p-6">
+                    <form onsubmit="addMistakeEntry(event)" class="space-y-3.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input id="mistake-subject" type="text" placeholder="Subject (e.g., Organic Chemistry)" required class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                            <input id="mistake-topic" type="text" placeholder="Topic / Chapter Name" required class="sm:col-span-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                        </div>
+                        <textarea id="mistake-question" rows="2" placeholder="Write the question or mistake you made..." required class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input id="mistake-solution" type="text" placeholder="Correct solution or key rule to remember..." required class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm shadow-lg shadow-teal-500/20 flex items-center justify-center gap-2 shrink-0 transition">
+                                <i data-lucide="save" class="w-4 h-4"></i> Save Note
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Mistake Cards List -->
+                <div id="mistakes-vault-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC (SELF-CONTAINED & LOCALSTORAGE PERSISTED) -->
+    <!-- ===================================================================== -->
+    <script>
+        /* -------------------------------------------------------------------
+         * 1. STATE MANAGEMENT & DEFAULT SEED DATA
+         * ------------------------------------------------------------------- */
+        const STORAGE_KEY = 'studyhub_clean_v1';
+
+        const defaultState = {
+            theme: 'dark',
+            focusMinutesToday: 45,
+            pomodoroSessionsToday: 2,
+            streakDays: 3,
+            selectedShieldDurationMins: 60,
+            shieldLockedUntil: null,
+            shieldUnbreakable: true,
+            blockedDomains: [
+                'youtube.com',
+                'instagram.com',
+                'facebook.com',
+                'twitter.com',
+                'x.com',
+                'reddit.com',
+                'netflix.com'
+            ],
+            auditLog: [
+                { time: '09:00 AM', msg: 'StudyHub Workspace initialized.' }
+            ],
+            subjects: [
+                {
+                    id: 'sub-1',
+                    name: 'Physics',
+                    chapters: [
+                        { id: 'c1', title: 'Electrostatics & Gauss Law', study: true, rev1: true, mock: false },
+                        { id: 'c2', title: 'Current Electricity', study: true, rev1: false, mock: false },
+                        { id: 'c3', title: 'Rotational Dynamics', study: false, rev1: false, mock: false }
+                    ]
+                },
+                {
+                    id: 'sub-2',
+                    name: 'Mathematics',
+                    chapters: [
+                        { id: 'c4', title: 'Limits, Continuity & Differentiability', study: true, rev1: true, mock: true },
+                        { id: 'c5', title: 'Definite Integration', study: true, rev1: false, mock: false },
+                        { id: 'c6', title: 'Vectors & 3D Geometry', study: false, rev1: false, mock: false }
+                    ]
+                }
+            ],
+            tasks: [
+                { id: 't1', title: 'Complete 25 Electrostatics PYQs without distraction', subject: 'Physics', priority: 'High', done: false },
+                { id: 't2', title: 'Revise Integration standard formulas', subject: 'Mathematics', priority: 'Medium', done: true },
+                { id: 't3', title: 'Read NCERT Organic Chemistry named reactions', subject: 'Chemistry', priority: 'High', done: false }
+            ],
+            flashcards: [
+                { id: 'f1', tag: 'Physics', front: 'Gauss’s Law in Electrostatics', back: '∮ E · dA = Q_enclosed / ε₀' },
+                { id: 'f2', tag: 'Mathematics', front: 'Integration by Parts (ILATE Rule)', back: '∫ u dv = u·v − ∫ v du' },
+                { id: 'f3', tag: 'Chemistry', front: 'Arrhenius Equation', back: 'k = A · e^(−Ea / RT)' },
+                { id: 'f4', tag: 'Computer Science', front: 'Binary Search Time Complexity', back: 'O(log₂ n) worst & average case' }
+            ],
+            mistakes: [
+                {
+                    id: 'm1',
+                    subject: 'Physics',
+                    topic: 'Rotational Motion',
+                    question: 'Forgot to add mR² when shifting axis from Center of Mass to tangent.',
+                    solution: 'Always apply Parallel Axis Theorem: I = I_cm + M·d²'
+                }
+            ]
+        };
+
+        let appState = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(defaultState);
+                return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+            } catch (e) {
+                return structuredClone(defaultState);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Storage save skipped:', e);
+            }
+        }
+
+        /* -------------------------------------------------------------------
+         * 2. THEME, NAVIGATION & TOAST / MODAL HELPERS
+         * ------------------------------------------------------------------- */
+        function applyTheme() {
+            const html = document.documentElement;
+            if (appState.theme === 'dark') {
+                html.classList.add('dark');
+            } else {
+                html.classList.remove('dark');
+            }
+        }
+
+        function toggleTheme() {
+            appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+            applyTheme();
+            saveState();
+            lucide.createIcons();
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            // Desktop sidebar button active styling
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('bg-brand-600', 'text-white', 'shadow-md', 'shadow-brand-500/25');
+                    btn.classList.remove('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-200/60', 'dark:hover:bg-slate-800/70');
+                } else {
+                    btn.classList.remove('bg-brand-600', 'text-white', 'shadow-md', 'shadow-brand-500/25');
+                    btn.classList.add('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-200/60', 'dark:hover:bg-slate-800/70');
+                }
+            });
+
+            // Mobile bottom bar active styling
+            document.querySelectorAll('.mobile-bottom-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('text-brand-500', 'font-bold', 'bg-brand-500/10');
+                    btn.classList.remove('text-slate-500', 'dark:text-slate-400', 'font-semibold');
+                } else {
+                    btn.classList.remove('text-brand-500', 'font-bold', 'bg-brand-500/10');
+                    btn.classList.add('text-slate-500', 'dark:text-slate-400', 'font-semibold');
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        function toggleMobileMenu() {
+            const drawer = document.getElementById('mobile-drawer');
+            drawer.classList.toggle('hidden');
+            lucide.createIcons();
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                info: 'bg-slate-900 text-white border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                danger: 'bg-rose-600 text-white border-rose-500',
+                warning: 'bg-amber-600 text-white border-amber-500'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-bold flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+            el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        let modalConfirmHandler = null;
+        function openModal({ title, body, showInput = false, inputLabel = '', inputPlaceholder = '', confirmText = 'Confirm', onConfirm }) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').textContent = body;
+            const inputArea = document.getElementById('modal-input-area');
+            const inputEl = document.getElementById('modal-input');
+            if (showInput) {
+                inputArea.classList.remove('hidden');
+                document.getElementById('modal-input-label').textContent = inputLabel;
+                inputEl.placeholder = inputPlaceholder;
+                inputEl.value = '';
+            } else {
+                inputArea.classList.add('hidden');
+            }
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            confirmBtn.textContent = confirmText;
+            modalConfirmHandler = () => {
+                if (onConfirm) onConfirm(inputEl.value);
+                closeModal();
+            };
+            confirmBtn.onclick = modalConfirmHandler;
+
+            const modal = document.getElementById('custom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+            if (showInput) setTimeout(() => inputEl.focus(), 50);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /* -------------------------------------------------------------------
+         * 3. STRICT FOCUS & SITE BLOCKER GUARD LOGIC
+         * ------------------------------------------------------------------- */
+        function isShieldActive() {
+            return appState.shieldLockedUntil && Date.now() < appState.shieldLockedUntil;
+        }
+
+        function addAuditLog(msg) {
+            const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            appState.auditLog.unshift({ time: now, msg });
+            if (appState.auditLog.length > 20) appState.auditLog.pop();
+            saveState();
+            renderAuditLog();
+        }
+
+        function selectShieldPreset(mins) {
+            appState.selectedShieldDurationMins = mins;
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                if (btn.textContent.includes(mins === 30 ? '30m' : `${mins / 60} Hr`)) {
+                    btn.classList.add('bg-brand-600', 'text-white');
+                    btn.classList.remove('bg-slate-200/70', 'dark:bg-slate-800');
+                } else {
+                    btn.classList.remove('bg-brand-600', 'text-white');
+                    btn.classList.add('bg-slate-200/70', 'dark:bg-slate-800');
+                }
+            });
+            if (!isShieldActive()) {
+                document.getElementById('shield-countdown').textContent = formatDurationMs(mins * 60 * 1000);
+            }
+            saveState();
+        }
+
+        function activateStrictShield() {
+            if (appState.blockedDomains.length === 0) {
+                showToast('Add at least one website to block first!', 'warning');
+                return;
+            }
+            const mins = appState.selectedShieldDurationMins || 60;
+            const strict = document.getElementById('strict-unbreakable-checkbox').checked;
+            appState.shieldLockedUntil = Date.now() + mins * 60 * 1000;
+            appState.shieldUnbreakable = strict;
+            saveState();
+            addAuditLog(`Strict Focus Lock started for ${mins} mins (${appState.blockedDomains.length} sites blocked).`);
+            showToast(`Focus Shield locked for ${mins} minutes!`, 'danger');
+            updateShieldUI();
+            renderBlockedDomains();
+        }
+
+        function extendShieldTime(extraMins) {
+            if (!isShieldActive()) return;
+            appState.shieldLockedUntil += extraMins * 60 * 1000;
+            saveState();
+            addAuditLog(`Extended focus lock by +${extraMins} minutes.`);
+            showToast(`Added +${extraMins} minutes to your focus lock!`, 'success');
+            updateShieldUI();
+        }
+
+        function attemptEmergencyUnlock() {
+            if (!isShieldActive()) return;
+            if (appState.shieldUnbreakable) {
+                openModal({
+                    title: 'Strict Lock Cannot Be Broken',
+                    body: 'You enabled Strict Unbreakable Lock for this study session. Stay strong and finish your timer!',
+                    confirmText: 'Back to Study',
+                    onConfirm: () => {}
+                });
+                return;
+            }
+            const phrase = 'I CHOOSE TO BREAK MY FOCUS';
+            openModal({
+                title: 'Emergency Unlock Verification',
+                body: `Type "${phrase}" exactly below to unlock early:`,
+                showInput: true,
+                inputLabel: 'Verification Phrase',
+                inputPlaceholder: phrase,
+                confirmText: 'Unlock Now',
+                onConfirm: (val) => {
+                    if (val.trim() === phrase) {
+                        appState.shieldLockedUntil = null;
+                        saveState();
+                        addAuditLog('Emergency unlock used.');
+                        showToast('Focus Shield unlocked.', 'warning');
+                        updateShieldUI();
+                        renderBlockedDomains();
+                    } else {
+                        showToast('Phrase did not match. Shield remains locked!', 'danger');
+                    }
+                }
+            });
+        }
+
+        function addBlockedDomain(e) {
+            e.preventDefault();
+            const input = document.getElementById('domain-input');
+            let domain = input.value.trim().toLowerCase();
+            if (!domain) return;
+            domain = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+            if (!domain.includes('.')) {
+                showToast('Please enter a valid domain (e.g., youtube.com)', 'warning');
+                return;
+            }
+            if (appState.blockedDomains.includes(domain)) {
+                showToast(`${domain} is already blocked.`, 'info');
+                input.value = '';
+                return;
+            }
+            appState.blockedDomains.push(domain);
+            input.value = '';
+            saveState();
+            addAuditLog(`Added ${domain} to blocked list.`);
+            showToast(`Blocked ${domain}`, 'success');
+            renderBlockedDomains();
+            renderDashboardSummary();
+        }
+
+        function removeBlockedDomain(domain) {
+            if (isShieldActive()) {
+                showToast('Cannot remove websites while Focus Lock is active!', 'danger');
+                return;
+            }
+            appState.blockedDomains = appState.blockedDomains.filter(d => d !== domain);
+            saveState();
+            addAuditLog(`Removed ${domain} from blocked list.`);
+            renderBlockedDomains();
+            renderDashboardSummary();
+        }
+
+        function addPresetPack(pack) {
+            const packs = {
+                social: ['instagram.com', 'facebook.com', 'twitter.com', 'x.com', 'snapchat.com', 'reddit.com'],
+                video: ['youtube.com', 'netflix.com', 'primevideo.com', 'hotstar.com', 'twitch.tv'],
+                gaming: ['store.steampowered.com', 'roblox.com', 'discord.com', 'poki.com', 'miniclip.com']
+            };
+            let added = 0;
+            (packs[pack] || []).forEach(d => {
+                if (!appState.blockedDomains.includes(d)) {
+                    appState.blockedDomains.push(d);
+                    added++;
+                }
+            });
+            saveState();
+            renderBlockedDomains();
+            renderDashboardSummary();
+            showToast(added > 0 ? `Added ${added} sites to blocklist!` : 'All sites in this pack are already blocked.', 'success');
+        }
+
+        function testUrlAgainstShield() {
+            const raw = document.getElementById('test-url-input').value.trim().toLowerCase();
+            if (!raw) return;
+            const clean = raw.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+            const matched = appState.blockedDomains.find(d => clean === d || clean.endsWith('.' + d));
+            if (matched && isShieldActive()) {
+                addAuditLog(`BLOCKED test access to ${clean}`);
+                openModal({
+                    title: 'Website Blocked by Focus Shield',
+                    body: `"${clean}" is currently locked! Get back to your study goal.`,
+                    confirmText: 'Resume Studying',
+                    onConfirm: () => {}
+                });
+            } else if (matched) {
+                showToast(`${clean} is in your list, but Focus Lock is currently OFF.`, 'warning');
+            } else {
+                showToast(`${clean} is allowed (not in blocklist).`, 'success');
+            }
+        }
+
+        function copyHostsFileRules() {
+            const text = document.getElementById('hosts-output-box').textContent;
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            temp.remove();
+            showToast('Hosts file rules copied to clipboard!', 'success');
+        }
+
+        function formatDurationMs(ms) {
+            const totalSec = Math.max(0, Math.floor(ms / 1000));
+            const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+            const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+            const secs = String(totalSec % 60).padStart(2, '0');
+            return `${hrs}:${mins}:${secs}`;
+        }
+
+        function updateShieldUI() {
+            const active = isShieldActive();
+            const card = document.getElementById('shield-control-card');
+            const setup = document.getElementById('shield-setup-controls');
+            const locked = document.getElementById('shield-locked-controls');
+            const badge = document.getElementById('shield-lock-badge');
+            const sidebarBadge = document.getElementById('sidebar-shield-badge');
+            const mobilePill = document.getElementById('mobile-focus-pill');
+            const globalBanner = document.getElementById('global-focus-banner');
+            const dashStatus = document.getElementById('dash-shield-status');
+            const listIndicator = document.getElementById('blocklist-lock-indicator');
+
+            if (active) {
+                const remaining = appState.shieldLockedUntil - Date.now();
+                const formatted = formatDurationMs(remaining);
+                const unlockTime = new Date(appState.shieldLockedUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                card.classList.add('border-rose-500', 'shield-active-pulse');
+                setup.classList.add('hidden');
+                locked.classList.remove('hidden');
+
+                badge.textContent = 'LOCKED';
+                badge.className = 'text-xs font-mono font-bold text-rose-500';
+                sidebarBadge.textContent = 'ON';
+                sidebarBadge.className = 'text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-rose-500 text-white font-bold';
+                mobilePill.classList.remove('hidden');
+                globalBanner.classList.remove('hidden');
+
+                document.getElementById('shield-countdown').textContent = formatted;
+                document.getElementById('banner-time-remaining').textContent = formatted;
+                document.getElementById('shield-unlock-eta').textContent = `Unlocks automatically at ${unlockTime}`;
+                dashStatus.textContent = 'Locked';
+                dashStatus.className = 'text-sm sm:text-lg font-extrabold mt-0.5 text-rose-500';
+                listIndicator.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5"></i> Locked`;
+                listIndicator.className = 'text-xs font-semibold text-rose-500 flex items-center gap-1';
+            } else {
+                if (appState.shieldLockedUntil) {
+                    appState.shieldLockedUntil = null;
+                    saveState();
+                    addAuditLog('Focus Lock timer completed.');
+                    showToast('Great job! Your Focus Lock session is complete.', 'success');
+                }
+                card.classList.remove('border-rose-500', 'shield-active-pulse');
+                setup.classList.remove('hidden');
+                locked.classList.add('hidden');
+
+                badge.textContent = 'UNLOCKED';
+                badge.className = 'text-xs font-mono font-bold text-slate-400';
+                sidebarBadge.textContent = 'OFF';
+                sidebarBadge.className = 'text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500';
+                mobilePill.classList.add('hidden');
+                globalBanner.classList.add('hidden');
+
+                const presetMins = appState.selectedShieldDurationMins || 60;
+                document.getElementById('shield-countdown').textContent = formatDurationMs(presetMins * 60 * 1000);
+                document.getElementById('shield-unlock-eta').textContent = 'Select duration below to start';
+                dashStatus.textContent = 'Unlocked';
+                dashStatus.className = 'text-sm sm:text-lg font-extrabold mt-0.5 text-slate-800 dark:text-white';
+                listIndicator.innerHTML = `<i data-lucide="unlock" class="w-3.5 h-3.5"></i> Editable`;
+                listIndicator.className = 'text-xs font-semibold text-emerald-500 flex items-center gap-1';
+            }
+        }
+
+        function renderBlockedDomains() {
+            const listEl = document.getElementById('blocked-domains-list');
+            const hostsEl = document.getElementById('hosts-output-box');
+            const active = isShieldActive();
+
+            listEl.innerHTML = appState.blockedDomains.map(domain => `
+                <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center gap-2 truncate">
+                        <span class="w-2 h-2 rounded-full ${active ? 'bg-rose-500' : 'bg-slate-400'} shrink-0"></span>
+                        <span class="text-xs font-mono font-semibold truncate">${escapeHtml(domain)}</span>
+                    </div>
+                    <button onclick="removeBlockedDomain('${escapeHtml(domain)}')" class="text-slate-400 hover:text-rose-500 transition p-1 ${active ? 'opacity-30 cursor-not-allowed' : ''}" title="${active ? 'Locked during Focus Shield' : 'Unblock site'}">
+                        <i data-lucide="${active ? 'lock' : 'x'}" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            const lines = ['# StudyHub Focus Blocker Rules'];
+            appState.blockedDomains.forEach(d => {
+                lines.push(`127.0.0.1 ${d}`);
+                lines.push(`127.0.0.1 www.${d}`);
+            });
+            hostsEl.textContent = lines.join('\n');
+            lucide.createIcons();
+        }
+
+        function renderAuditLog() {
+            const box = document.getElementById('focus-audit-log');
+            box.innerHTML = appState.auditLog.map(item => `
+                <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+                    <span class="text-brand-500 font-bold">[${escapeHtml(item.time)}]</span>
+                    <span>${escapeHtml(item.msg)}</span>
+                </div>
+            `).join('');
+        }
+
+        /* -------------------------------------------------------------------
+         * 4. POMODORO TIMER & WEB AUDIO SOUNDSCAPE
+         * ------------------------------------------------------------------- */
+        let pomoTotalSeconds = 25 * 60;
+        let pomoRemainingSeconds = 25 * 60;
+        let pomoRunning = false;
+        let pomoInterval = null;
+        let pomoCurrentMode = 'focus';
+
+        function setPomodoroMode(mode, mins) {
+            if (pomoRunning) {
+                clearInterval(pomoInterval);
+                pomoRunning = false;
+            }
+            pomoCurrentMode = mode;
+            pomoTotalSeconds = mins * 60;
+            pomoRemainingSeconds = mins * 60;
+
+            document.querySelectorAll('.pomo-mode-btn').forEach(btn => {
+                btn.classList.remove('bg-emerald-600', 'text-white');
+                btn.classList.add('text-slate-600', 'dark:text-slate-300');
+            });
+            const activeBtn = document.getElementById(`pomo-mode-${mode}`);
+            activeBtn.classList.add('bg-emerald-600', 'text-white');
+            activeBtn.classList.remove('text-slate-600', 'dark:text-slate-300');
+
+            const labels = { focus: 'Focus Session', deep: 'Deep Work Block', break: 'Short Break' };
+            document.getElementById('pomo-status-label').textContent = labels[mode];
+            updatePomodoroDisplay();
+            updatePomodoroButtonUI();
+        }
+
+        function togglePomodoro() {
+            if (pomoRunning) {
+                clearInterval(pomoInterval);
+                pomoRunning = false;
+            } else {
+                pomoRunning = true;
+                pomoInterval = setInterval(() => {
+                    if (pomoRemainingSeconds > 0) {
+                        pomoRemainingSeconds--;
+                        updatePomodoroDisplay();
+                    } else {
+                        clearInterval(pomoInterval);
+                        pomoRunning = false;
+                        updatePomodoroButtonUI();
+                        if (pomoCurrentMode !== 'break') {
+                            const minsEarned = Math.round(pomoTotalSeconds / 60);
+                            appState.focusMinutesToday += minsEarned;
+                            appState.pomodoroSessionsToday += 1;
+                            saveState();
+                            renderDashboardSummary();
+                            showToast(`Session complete! +${minsEarned} focus mins logged.`, 'success');
+                        } else {
+                            showToast('Break finished! Ready for your next study block.', 'info');
+                        }
+                        playChime();
+                    }
+                }, 1000);
+            }
+            updatePomodoroButtonUI();
+        }
+
+        function resetPomodoro() {
+            clearInterval(pomoInterval);
+            pomoRunning = false;
+            pomoRemainingSeconds = pomoTotalSeconds;
+            updatePomodoroDisplay();
+            updatePomodoroButtonUI();
+        }
+
+        function updatePomodoroDisplay() {
+            const mins = String(Math.floor(pomoRemainingSeconds / 60)).padStart(2, '0');
+            const secs = String(pomoRemainingSeconds % 60).padStart(2, '0');
+            document.getElementById('pomo-time-display').textContent = `${mins}:${secs}`;
+            document.getElementById('pomo-sessions-done').textContent = `Completed today: ${appState.pomodoroSessionsToday}`;
+
+            const circumference = 326.72;
+            const ratio = pomoRemainingSeconds / pomoTotalSeconds;
+            const offset = circumference * (1 - ratio);
+            document.getElementById('pomo-progress-ring').style.strokeDashoffset = offset;
+        }
+
+        function updatePomodoroButtonUI() {
+            const btn = document.getElementById('pomo-start-btn');
+            if (pomoRunning) {
+                btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>Pause Timer</span>`;
+                btn.classList.replace('bg-emerald-600', 'bg-amber-600');
+                btn.classList.replace('hover:bg-emerald-500', 'hover:bg-amber-500');
+            } else {
+                btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>Start Timer</span>`;
+                btn.classList.replace('bg-amber-600', 'bg-emerald-600');
+                btn.classList.replace('hover:bg-amber-500', 'hover:bg-emerald-500');
+            }
+            lucide.createIcons();
+        }
+
+        // Web Audio API Synthesized Soundscapes (No external audio URLs needed)
+        let audioCtx = null;
+        let activeSoundType = null;
+        let activeSoundNode = null;
+        let masterGainNode = null;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                masterGainNode = audioCtx.createGain();
+                masterGainNode.gain.value = 0.25;
+                masterGainNode.connect(audioCtx.destination);
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function stopCurrentSound() {
+            if (activeSoundNode) {
+                try { activeSoundNode.stop(); } catch (e) {}
+                try { activeSoundNode.disconnect(); } catch (e) {}
+                activeSoundNode = null;
+            }
+            document.querySelectorAll('.sound-btn').forEach(btn => {
+                btn.classList.remove('border-brand-500', 'bg-brand-500/10');
+                btn.querySelector('.sound-status').textContent = 'OFF';
+                btn.querySelector('.sound-status').className = 'sound-status text-xs font-mono font-bold text-slate-400';
+            });
+        }
+
+        function toggleSoundscape(type) {
+            ensureAudioContext();
+            if (activeSoundType === type) {
+                stopCurrentSound();
+                activeSoundType = null;
+                return;
+            }
+            stopCurrentSound();
+            activeSoundType = type;
+
+            if (type === 'binaural') {
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.value = 140;
+                osc.connect(masterGainNode);
+                osc.start();
+                activeSoundNode = osc;
+            } else {
+                const bufferSize = audioCtx.sampleRate * 2;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                let lastOut = 0.0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    if (type === 'brown') {
+                        data[i] = (lastOut + (0.02 * white)) / 1.02;
+                        lastOut = data[i];
+                        data[i] *= 3.2;
+                    } else {
+                        data[i] = (lastOut + (0.12 * white)) / 1.12;
+                        lastOut = data[i];
+                        data[i] *= 1.6;
+                    }
+                }
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                noise.loop = true;
+                noise.connect(masterGainNode);
+                noise.start();
+                activeSoundNode = noise;
+            }
+
+            const btn = document.getElementById(`sound-btn-${type}`);
+            btn.classList.add('border-brand-500', 'bg-brand-500/10');
+            const st = btn.querySelector('.sound-status');
+            st.textContent = 'ON';
+            st.className = 'sound-status text-xs font-mono font-bold text-emerald-500';
+        }
+
+        function updateSoundVolume(val) {
+            document.getElementById('sound-vol-label').textContent = `${val}%`;
+            if (masterGainNode) {
+                masterGainNode.gain.value = (val / 100) * 0.6;
+            }
+        }
+
+        function playChime() {
+            try {
+                ensureAudioContext();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.18);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.7);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.7);
+            } catch (e) {}
+        }
+
+        /* -------------------------------------------------------------------
+         * 5. SYLLABUS TRACKER, TASKS, FLASHCARDS & DOUBT VAULT
+         * ------------------------------------------------------------------- */
+        function renderSyllabus() {
+            const grid = document.getElementById('syllabus-subjects-grid');
+            let totalChecks = 0;
+            let doneChecks = 0;
+
+            grid.innerHTML = appState.subjects.map(sub => {
+                const subTotal = sub.chapters.length * 3;
+                let subDone = 0;
+                sub.chapters.forEach(c => {
+                    if (c.study) subDone++;
+                    if (c.rev1) subDone++;
+                    if (c.mock) subDone++;
+                });
+                totalChecks += subTotal;
+                doneChecks += subDone;
+                const pct = subTotal ? Math.round((subDone / subTotal) * 100) : 0;
+
+                return `
+                <div class="glass-card rounded-3xl p-5 flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-extrabold text-base sm:text-lg">${escapeHtml(sub.name)}</h3>
+                            <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-500">${pct}%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-4">
+                            <div class="h-full bg-amber-500 rounded-full transition-all" style="width: ${pct}%"></div>
+                        </div>
+
+                        <div class="space-y-2">
+                            ${sub.chapters.map(ch => `
+                                <div class="p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold">${escapeHtml(ch.title)}</span>
+                                    <div class="flex items-center gap-3 text-[11px] font-semibold">
+                                        <label class="flex items-center gap-1 cursor-pointer">
+                                            <input type="checkbox" ${ch.study ? 'checked' : ''} onchange="toggleChapterStage('${sub.id}', '${ch.id}', 'study')" class="accent-brand-600 rounded">
+                                            <span>Study</span>
+                                        </label>
+                                        <label class="flex items-center gap-1 cursor-pointer">
+                                            <input type="checkbox" ${ch.rev1 ? 'checked' : ''} onchange="toggleChapterStage('${sub.id}', '${ch.id}', 'rev1')" class="accent-amber-500 rounded">
+                                            <span>Rev 1</span>
+                                        </label>
+                                        <label class="flex items-center gap-1 cursor-pointer">
+                                            <input type="checkbox" ${ch.mock ? 'checked' : ''} onchange="toggleChapterStage('${sub.id}', '${ch.id}', 'mock')" class="accent-emerald-500 rounded">
+                                            <span>Mock</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <form onsubmit="addChapterToSubject(event, '${sub.id}')" class="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                        <input type="text" placeholder="Add new chapter..." class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs focus:outline-none" />
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold hover:opacity-90">+ Add</button>
+                    </form>
+                </div>`;
+            }).join('');
+
+            const overallPct = totalChecks ? Math.round((doneChecks / totalChecks) * 100) : 0;
+            document.getElementById('syllabus-overall-text').textContent = `${overallPct}%`;
+            document.getElementById('syllabus-overall-bar').style.width = `${overallPct}%`;
+            document.getElementById('dash-syllabus-pct').textContent = `${overallPct}%`;
+        }
+
+        function toggleChapterStage(subId, chId, field) {
+            const sub = appState.subjects.find(s => s.id === subId);
+            const ch = sub?.chapters.find(c => c.id === chId);
+            if (ch) {
+                ch[field] = !ch[field];
+                saveState();
+                renderSyllabus();
+            }
+        }
+
+        function addChapterToSubject(e, subId) {
+            e.preventDefault();
+            const input = e.target.querySelector('input');
+            const title = input.value.trim();
+            if (!title) return;
+            const sub = appState.subjects.find(s => s.id === subId);
+            if (sub) {
+                sub.chapters.push({ id: 'ch-' + Date.now(), title, study: false, rev1: false, mock: false });
+                saveState();
+                renderSyllabus();
+            }
+        }
+
+        function openAddSubjectModal() {
+            openModal({
+                title: 'Add New Subject',
+                body: 'Enter the name of the subject you want to track:',
+                showInput: true,
+                inputLabel: 'Subject Name',
+                inputPlaceholder: 'e.g., Organic Chemistry',
+                confirmText: 'Create Subject',
+                onConfirm: (val) => {
+                    const name = val.trim();
+                    if (!name) return;
+                    appState.subjects.push({
+                        id: 'sub-' + Date.now(),
+                        name,
+                        chapters: [{ id: 'ch-' + Date.now(), title: 'Chapter 1: Fundamentals', study: false, rev1: false, mock: false }]
+                    });
+                    saveState();
+                    renderSyllabus();
+                    showToast(`Added ${name} to Syllabus Tracker!`, 'success');
+                }
+            });
+        }
+
+        // Daily Tasks
+        function addTask(e) {
+            e.preventDefault();
+            const input = document.getElementById('task-title-input');
+            const title = input.value.trim();
+            if (!title) return;
+            const subject = document.getElementById('task-subject-select').value;
+            const priority = document.getElementById('task-priority-select').value;
+            appState.tasks.unshift({ id: 't-' + Date.now(), title, subject, priority, done: false });
+            input.value = '';
+            saveState();
+            renderTasks();
+            renderDashboardSummary();
+        }
+
+        function toggleTaskDone(id) {
+            const t = appState.tasks.find(item => item.id === id);
+            if (t) {
+                t.done = !t.done;
+                saveState();
+                renderTasks();
+                renderDashboardSummary();
+            }
+        }
+
+        function deleteTask(id) {
+            appState.tasks = appState.tasks.filter(item => item.id !== id);
+            saveState();
+            renderTasks();
+            renderDashboardSummary();
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('tasks-list-container');
+            const badgeColors = {
+                High: 'bg-rose-500/15 text-rose-500',
+                Medium: 'bg-amber-500/15 text-amber-500',
+                Low: 'bg-slate-500/15 text-slate-400'
+            };
+
+            if (appState.tasks.length === 0) {
+                container.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center text-sm text-slate-500">No tasks added yet. Add your first study goal above!</div>`;
+                return;
+            }
+
+            container.innerHTML = appState.tasks.map(t => `
+                <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3 ${t.done ? 'opacity-60' : ''}">
+                    <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTaskDone('${t.id}')" class="w-5 h-5 accent-sky-600 rounded cursor-pointer shrink-0">
+                        <div class="truncate">
+                            <div class="text-sm font-semibold truncate ${t.done ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</div>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-400">${escapeHtml(t.subject)}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeColors[t.priority] || badgeColors.Medium}">${escapeHtml(t.priority)}</span>
+                            </div>
+                        </div>
+                    </label>
+                    <button onclick="deleteTask('${t.id}')" class="p-2 text-slate-400 hover:text-rose-500 transition shrink-0">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Flashcards
+        let currentCardIndex = 0;
+        let isCardFlipped = false;
+
+        function renderFlashcard() {
+            const total = appState.flashcards.length;
+            if (total === 0) {
+                document.getElementById('flashcard-counter').textContent = '0 Cards';
+                document.getElementById('flashcard-front-text').textContent = 'No flashcards yet. Click "New Card" to create one!';
+                document.getElementById('flashcard-back-text').textContent = 'Add formulas or definitions to revise.';
+                return;
+            }
+            if (currentCardIndex >= total) currentCardIndex = 0;
+            const card = appState.flashcards[currentCardIndex];
+            document.getElementById('flashcard-counter').textContent = `Card ${currentCardIndex + 1} of ${total}`;
+            document.getElementById('flashcard-tag').textContent = card.tag;
+            document.getElementById('flashcard-front-text').textContent = card.front;
+            document.getElementById('flashcard-back-text').textContent = card.back;
+
+            isCardFlipped = false;
+            document.getElementById('flashcard-inner').classList.remove('rotate-y-180');
+        }
+
+        function flipFlashcard() {
+            isCardFlipped = !isCardFlipped;
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180', isCardFlipped);
+        }
+
+        function nextFlashcard() {
+            if (appState.flashcards.length === 0) return;
+            currentCardIndex = (currentCardIndex + 1) % appState.flashcards.length;
+            renderFlashcard();
+        }
+
+        function prevFlashcard() {
+            if (appState.flashcards.length === 0) return;
+            currentCardIndex = (currentCardIndex - 1 + appState.flashcards.length) % appState.flashcards.length;
+            renderFlashcard();
+        }
+
+        function deleteCurrentFlashcard() {
+            if (appState.flashcards.length === 0) return;
+            appState.flashcards.splice(currentCardIndex, 1);
+            saveState();
+            renderFlashcard();
+            showToast('Flashcard deleted.', 'info');
+        }
+
+        function openAddFlashcardModal() {
+            openModal({
+                title: 'Create New Flashcard',
+                body: 'Enter Question and Answer separated by " | " (e.g., Kinetic Energy | ½ mv²)',
+                showInput: true,
+                inputLabel: 'Question | Answer',
+                inputPlaceholder: 'Ohm’s Law | V = I × R',
+                confirmText: 'Save Card',
+                onConfirm: (val) => {
+                    const parts = val.split('|');
+                    if (parts.length < 2 || !parts[0].trim() || !parts[1].trim()) {
+                        showToast('Please use the format: Question | Answer', 'warning');
+                        return;
+                    }
+                    appState.flashcards.push({
+                        id: 'f-' + Date.now(),
+                        tag: 'Custom',
+                        front: parts[0].trim(),
+                        back: parts[1].trim()
+                    });
+                    currentCardIndex = appState.flashcards.length - 1;
+                    saveState();
+                    renderFlashcard();
+                    showToast('New flashcard added!', 'success');
+                }
+            });
+        }
+
+        // Mistake & Doubt Vault
+        function addMistakeEntry(e) {
+            e.preventDefault();
+            const subject = document.getElementById('mistake-subject').value.trim();
+            const topic = document.getElementById('mistake-topic').value.trim();
+            const question = document.getElementById('mistake-question').value.trim();
+            const solution = document.getElementById('mistake-solution').value.trim();
+            if (!subject || !topic || !question || !solution) return;
+
+            appState.mistakes.unshift({ id: 'm-' + Date.now(), subject, topic, question, solution });
+            e.target.reset();
+            saveState();
+            renderMistakes();
+            showToast('Saved to your Doubt Vault!', 'success');
+        }
+
+        function deleteMistake(id) {
+            appState.mistakes = appState.mistakes.filter(m => m.id !== id);
+            saveState();
+            renderMistakes();
+        }
+
+        function renderMistakes() {
+            const list = document.getElementById('mistakes-vault-list');
+            if (appState.mistakes.length === 0) {
+                list.innerHTML = `<div class="md:col-span-2 glass-card rounded-3xl p-8 text-center text-sm text-slate-500">Your Doubt Vault is empty. Log tricky questions above to review before exams!</div>`;
+                return;
+            }
+            list.innerHTML = appState.mistakes.map(m => `
+                <div class="glass-card rounded-3xl p-5 flex flex-col justify-between space-y-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-400">${escapeHtml(m.subject)} • ${escapeHtml(m.topic)}</span>
+                            <button onclick="deleteMistake('${m.id}')" class="text-slate-400 hover:text-rose-500 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(m.question)}</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+                        <strong>Key Fix:</strong> ${escapeHtml(m.solution)}
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        /* -------------------------------------------------------------------
+         * 6. DASHBOARD SUMMARY SYNC & INITIALIZATION
+         * ------------------------------------------------------------------- */
+        function renderDashboardSummary() {
+            document.getElementById('dash-focus-mins').textContent = `${appState.focusMinutesToday} mins`;
+            document.getElementById('sidebar-streak').textContent = `${appState.streakDays} Days`;
+            const goalPct = Math.min(100, Math.round((appState.focusMinutesToday / 180) * 100));
+            document.getElementById('sidebar-goal-bar').style.width = `${goalPct}%`;
+
+            const doneTasks = appState.tasks.filter(t => t.done).length;
+            document.getElementById('dash-tasks-count').textContent = `${doneTasks} / ${appState.tasks.length}`;
+
+            const taskPreview = document.getElementById('dash-task-preview');
+            const topTasks = appState.tasks.slice(0, 3);
+            taskPreview.innerHTML = topTasks.length ? topTasks.map(t => `
+                <div onclick="toggleTaskDone('${t.id}')" class="cursor-pointer flex items-center gap-3 p-3 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 hover:border-sky-500/40 border border-transparent transition">
+                    <input type="checkbox" ${t.done ? 'checked' : ''} class="w-4 h-4 accent-sky-600 rounded pointer-events-none">
+                    <span class="text-xs font-semibold truncate ${t.done ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</span>
+                </div>
+            `).join('') : `<p class="text-xs text-slate-500">All caught up! Add new tasks in Daily Tasks.</p>`;
+
+            const blockPreview = document.getElementById('dash-blocklist-preview');
+            blockPreview.innerHTML = appState.blockedDomains.slice(0, 8).map(d => `
+                <span class="text-xs font-mono px-2.5 py-1 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20">${escapeHtml(d)}</span>
+            `).join('');
+            document.getElementById('dash-blocked-total').textContent = `${appState.blockedDomains.length} sites`;
+        }
+
+        window.onload = function () {
+            applyTheme();
+            renderBlockedDomains();
+            renderAuditLog();
+            renderSyllabus();
+            renderTasks();
+            renderFlashcard();
+            renderMistakes();
+            renderDashboardSummary();
+            updateShieldUI();
+            updatePomodoroDisplay();
+            lucide.createIcons();
+
+            // Live 1-second tick for Strict Focus Lock countdown
+            setInterval(updateShieldUI, 1000);
+        };
+    </script>
+</body>
+</html>
